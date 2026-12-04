@@ -15,7 +15,7 @@ batch_size = 64
 train_loader, val_loader, test_loader, genres = get_mel_loaders(npz_path="processed_data/mel_splits.npz", batch_size=batch_size)
 
 best_model = PrimaryCNN()
-best_model.load_state_dict(torch.load("model_CNN_bs64_lr0.001_epoch26"))
+best_model.load_state_dict(torch.load("processed_data/model_CNN_bs64_lr0.001_epoch26"))
 
 criterion = nn.CrossEntropyLoss()
 

@@ -31,7 +31,7 @@ X_fma_rf = fma_df[feature_cols].to_numpy()
 label_fma_rf = fma_df["idx_rep_label"].to_numpy()
 
 best_cnn = PrimaryCNN()
-best_cnn.load_state_dict(torch.load("model_CNN_bs64_lr0.001_epoch26"))
+best_cnn.load_state_dict(torch.load("processed_data/model_CNN_bs64_lr0.001_epoch26"))
 
 criterion = nn.CrossEntropyLoss()
 
