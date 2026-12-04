@@ -14,7 +14,6 @@ random_seed = 30
 tracks = pd.read_csv('./tracks.csv', index_col=0, header=[0, 1])
 genres = pd.read_csv('./genres.csv', index_col=0)
 
-
 subset_mask = tracks[('set', 'subset')].isin(['small', 'medium'])
 df = pd.DataFrame({
     'track_id': tracks.index[subset_mask],
