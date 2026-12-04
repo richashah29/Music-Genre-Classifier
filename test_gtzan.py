@@ -8,7 +8,6 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 from data_processing import get_mel_loaders
 from nn_classification_model import PrimaryCNN, evaluate
 
-genres = ['blues', 'classical', 'country', 'disco', 'hiphop', 'jazz', 'metal', 'pop', 'reggae', 'rock']
 
 torch.manual_seed(30) #reproducibility
 
