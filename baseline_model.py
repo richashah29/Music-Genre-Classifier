@@ -4,6 +4,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, ConfusionMatrixDisplay
+import joblib
 
 data = np.load(Path("processed_data/mel_splits.npz"))
 track_train = set(data["track_train"])
@@ -78,6 +79,10 @@ print(f"  Test:  {X_test_rf.shape}")
 
 rf = RandomForestClassifier(n_estimators=400, max_depth=12, random_state=30, n_jobs=-1)
 rf.fit(X_train_rf, label_train_rf)
+
+model_save_path = Path("processed_data/random_forest_baseline.joblib")
+joblib.dump(rf, model_save_path)
+print(f"Random Forest model successfully saved to: {model_save_path}")
 
 train_acc = accuracy_score(label_train_rf, rf.predict(X_train_rf))
 val_acc = accuracy_score(label_val_rf, rf.predict(X_val_rf))
