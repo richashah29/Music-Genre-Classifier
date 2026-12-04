@@ -4,8 +4,6 @@ import matplotlib.pyplot as plt
 import torch
 import torch.nn as nn
 import torch.optim as optim
-from torch.utils.data import TensorDataset, DataLoader
-from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 
 from data_processing import get_mel_loaders
 
@@ -40,7 +38,7 @@ class PrimaryCNN(nn.Module):
             nn.Flatten(),
             nn.Linear(128, 64),
             nn.ReLU(),
-            nn.Dropout(0.4),
+            nn.Dropout(0.3),
             nn.Linear(64, 32),
             nn.ReLU(),
             nn.Linear(32, num_classes))
@@ -53,12 +51,20 @@ class PrimaryCNN(nn.Module):
         logits = self.classifier(x)
         return logits
 
-def train_model(model, train_loader, val_loader, batch_size=32, learning_rate=0.005, weight_decay=0.001, num_epochs=30):
+def train_model(model, train_loader, val_loader, batch_size=32, max_lr=0.001, weight_decay=0.001, num_epochs=30):
 
     torch.manual_seed(30)
 
     criterion = nn.CrossEntropyLoss() # Multiclass classification
-    optimizer = optim.Adam(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
+    optimizer = optim.Adam(model.parameters(), lr=max_lr, weight_decay=weight_decay)
+
+    total_steps = len(train_loader) * num_epochs
+    scheduler = optim.lr_scheduler.OneCycleLR(
+        optimizer, 
+        max_lr=max_lr, 
+        total_steps=total_steps,
+        pct_start=0.2 # 20% warmup, 80% smooth decay
+    )
 
     metrics = {
         "train_loss": [], "val_loss": [],
@@ -81,6 +87,8 @@ def train_model(model, train_loader, val_loader, batch_size=32, learning_rate=0.
             loss = criterion(outputs, labels)
             loss.backward()
             optimizer.step()
+
+            scheduler.step()
             
             running_loss += loss.item() * mel_spec.size(0)
             preds = outputs.argmax(dim=1)
@@ -105,7 +113,7 @@ def train_model(model, train_loader, val_loader, batch_size=32, learning_rate=0.
                metrics["val_acc"][epoch],
                metrics["val_loss"][epoch]))
 
-        model_path = get_model_name(model.name, batch_size, learning_rate, epoch) 
+        model_path = get_model_name(model.name, batch_size, max_lr, epoch) 
         torch.save(model.state_dict(), model_path)
     
     print("Finished Training")
@@ -123,6 +131,9 @@ def evaluate(model, val_loader, criterion):
     total_acc = 0.0
     total_epoch = 0
 
+    all_preds = []
+    all_labels = []
+
     with torch.no_grad():
         for i, data in enumerate(val_loader, 0):
             mel_spec, labels = data
@@ -135,14 +146,17 @@ def evaluate(model, val_loader, criterion):
 
             # Count accuracy where prediction matches the true label
             total_acc += (predicted == labels).sum().item()
-            total_loss += loss.item()
+            total_loss += loss.item() * labels.size(0)
             total_epoch += labels.size(0)
+
+            all_preds.extend(predicted.numpy())
+            all_labels.extend(labels.numpy())
 
     # Calculate accuracy and loss
     acc = float(total_acc)/total_epoch
-    loss = float(total_loss) / (i+1)
+    loss = float(total_loss) / total_epoch
 
-    return acc, loss
+    return acc, loss, np.array(all_preds), np.array(all_labels)
 
 # ---- THE FOLLOWING CODE IS USED FROM APS360 LAB 2 ----
 def get_model_name(name, batch_size, learning_rate, epoch):
@@ -187,13 +201,10 @@ def plot_training_curve(path):
     plt.show()
 
 
-batch_size = 32  # Hyperparameter to adjust
+if __name__ == "__main__":
 
-train_loader, val_loader, test_loader, genres = get_mel_loaders(npz_path="processed_data/mel_splits.npz", batch_size=batch_size)
+    batch_size = 64  # Hyperparameter to adjust
+    train_loader, val_loader, test_loader, genres = get_mel_loaders(npz_path="processed_data/mel_splits.npz", batch_size=batch_size)
 
-model = PrimaryCNN(num_classes=len(genres))
-lr = 0.001
-weight_decay = 0.001
-num_epochs = 30
-
-train_model(model, train_loader, val_loader)
+    model = PrimaryCNN(num_classes=len(genres))
+    train_model(model, train_loader, val_loader, batch_size=batch_size)
